@@ -101,24 +101,9 @@ function App() {
   };
 
   const enterWebsite = () => {
-    // A tiny synthesized pop/approval sound; does not start background music.
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
-        const context = new AudioContextClass();
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(660, context.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(990, context.currentTime + 0.09);
-        gain.gain.setValueAtTime(0.0001, context.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
-        oscillator.connect(gain); gain.connect(context.destination);
-        oscillator.start(); oscillator.stop(context.currentTime + 0.19);
-        oscillator.onended = () => context.close();
-      }
-    } catch { /* The website still opens if sound is unavailable. */ }
+    // The portrait tap is a genuine user gesture, so use it to start the default track.
+    // Keep the attempt synchronous with the click to satisfy browser autoplay policies.
+    attemptPlay();
     setEntryOpen(false);
   };
 
@@ -148,7 +133,7 @@ function App() {
       </div>
     </aside>
     <audio ref={audioRef} preload="auto" loop />
-    {entryOpen && <div className="entry-gate" role="dialog" aria-modal="true" aria-label="Tap Saleem to enter the wedding website"><button className="entry-face-button" type="button" onClick={enterWebsite} aria-label="Tap Saleem to enter"><img src="/assets/saleem-entry.png" alt="Saleem in his signature dark high-collar outfit" /></button></div>}
+    {entryOpen && <div className="entry-gate" role="dialog" aria-modal="true" aria-label="Tap Saleem to enter the wedding website"><div className="entry-card"><button className="entry-face-button" type="button" onClick={enterWebsite} aria-label="Tap Saleem to enter and play the music"><img src="/assets/saleem-entry.png" alt="Saleem in his signature dark high-collar outfit" /></button><p className="entry-instruction">Tap Saleem to enter <span>♫</span></p></div></div>}
     {photo && <div className="modal open" role="dialog" aria-modal="true" onClick={() => setPhoto(null)}><button className="close" aria-label="Close" onClick={() => setPhoto(null)}>×</button><img src={photo} alt="Expanded photo" /></div>}
   </>;
 }
