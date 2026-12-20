@@ -189,3 +189,26 @@ body[data-theme="happy"]::after{background-image:url("data:image/svg+xml,%3Csvg 
 .mood-dock-head{justify-content:center;gap:14px;color:#f2d5a3}.mood-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}.mood-btn{border-color:#d5a96599;border-radius:999px;text-align:center;padding:11px 8px;font:500 14px 'Cormorant Garamond',serif;color:#f8e6c7;background:#25190c99}.mood-btn small{font-size:8px}.mood-btn[aria-pressed="true"]{background:#f1d09a;color:#35230e;border-color:#f1d09a}.mood-btn.mute{grid-column:auto}
 @media(max-width:760px){.hero-wrap{min-height:100svh;background-position:55% center}.hero-content{padding:48px 0 220px}.hero-couple{flex-direction:column;align-items:center;gap:0;font-size:clamp(66px,17vw,96px);line-height:1.02}.hero-couple i{font-size:.48em;line-height:1.1}.hero-details{grid-template-columns:1fr;max-width:350px;margin-top:24px}.hero-details>div{padding:10px 12px}.hero-details>div+div{border-left:0;border-top:1px solid #eac58b35}.hero-music-start{font-size:15px;padding:12px 20px}.mood-dock{bottom:10px;padding:10px;width:calc(100vw - 20px);border-radius:18px}.mood-dock-head{font-size:9px;margin-bottom:8px}.mood-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.mood-btn{font-size:12px;padding:8px 5px}.mood-btn small{font-size:8px}.mood-btn.mute{grid-column:1/-1}}
 
+
+/* Saleem's silent-to-music-free entry gate: tap the portrait to reveal the site. */
+.site-under-entry,
+.mood-dock { transition: filter 420ms ease, opacity 420ms ease; }
+.site-under-entry.is-blurred,
+.mood-dock.is-blurred { filter: blur(9px); opacity: .72; pointer-events: none; user-select: none; }
+.entry-gate {
+  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
+  padding: 24px; background: rgba(12, 8, 5, .28); backdrop-filter: blur(13px) saturate(.82);
+  -webkit-backdrop-filter: blur(13px) saturate(.82); animation: entryFadeIn .35s ease both;
+}
+.entry-face-button {
+  appearance: none; border: 0; padding: 0; margin: 0; width: min(66vw, 390px); aspect-ratio: 1;
+  border-radius: 50%; overflow: hidden; cursor: pointer; background: #25150f;
+  box-shadow: 0 0 0 5px rgba(239, 196, 126, .95), 0 0 0 12px rgba(239, 196, 126, .17), 0 24px 90px rgba(0,0,0,.55);
+  animation: saleemFloat 2.8s ease-in-out infinite; transition: transform .2s ease, box-shadow .2s ease;
+}
+.entry-face-button:hover { transform: scale(1.045); box-shadow: 0 0 0 6px #f1cb8e, 0 0 0 16px rgba(239,196,126,.2), 0 28px 100px rgba(0,0,0,.6); }
+.entry-face-button:active { transform: scale(.96); }
+.entry-face-button img { width: 100%; height: 100%; object-fit: cover; object-position: center 32%; display: block; }
+@keyframes saleemFloat { 0%,100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@keyframes entryFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .entry-face-button { animation: none; } }

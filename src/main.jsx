@@ -17,6 +17,7 @@ function App() {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicBlocked, setMusicBlocked] = useState(false);
   const [photo, setPhoto] = useState(null);
+  const [entryOpen, setEntryOpen] = useState(true);
 
   const attemptPlay = useCallback(async () => {
     const audio = audioRef.current;
@@ -53,8 +54,8 @@ function App() {
 
   useEffect(() => {
     const onFirstIntent = (event) => {
-      if (muted || musicPlaying) return;
-      if (event.type === 'click' && event.target.closest('a, video, input, select, textarea, button')) return;
+      if (muted || musicPlaying || entryOpen) return;
+      if (event.type === 'click' && event.target.closest('a, video, input, select, textarea, button, .entry-gate')) return;
       attemptPlay();
       window.removeEventListener('click', onFirstIntent);
       window.removeEventListener('keydown', onFirstIntent);
@@ -65,7 +66,7 @@ function App() {
       window.removeEventListener('click', onFirstIntent);
       window.removeEventListener('keydown', onFirstIntent);
     };
-  }, [attemptPlay, muted, musicPlaying]);
+  }, [attemptPlay, muted, musicPlaying, entryOpen]);
 
   useEffect(() => {
     const videos = [...document.querySelectorAll('video')];
@@ -99,6 +100,28 @@ function App() {
     if (audio) { audio.src = tracks[next].src; audio.load(); audio.play().then(() => { setMusicPlaying(true); setMusicBlocked(false); }).catch(() => { setMusicPlaying(false); setMusicBlocked(true); }); }
   };
 
+  const enterWebsite = () => {
+    // A tiny synthesized pop/approval sound; does not start background music.
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        const context = new AudioContextClass();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(660, context.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(990, context.currentTime + 0.09);
+        gain.gain.setValueAtTime(0.0001, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.18);
+        oscillator.connect(gain); gain.connect(context.destination);
+        oscillator.start(); oscillator.stop(context.currentTime + 0.19);
+        oscillator.onended = () => context.close();
+      }
+    } catch { /* The website still opens if sound is unavailable. */ }
+    setEntryOpen(false);
+  };
+
   const toggleMute = () => {
     if (!muted) {
       setMuted(true);
@@ -113,11 +136,11 @@ function App() {
   };
 
   return <>
-    <div onClick={(event) => {
+    <div className={entryOpen ? 'site-under-entry is-blurred' : 'site-under-entry'} onClick={(event) => {
       const shot = event.target.closest('.shot');
       if (shot) { const img = shot.querySelector('img'); if (img) setPhoto(img.src); }
     }} dangerouslySetInnerHTML={{ __html: pageContent }} />
-    <aside className="mood-dock" aria-label="Saleem mood and music selector">
+    <aside className={`mood-dock${entryOpen ? ' is-blurred' : ''}`} aria-label="Saleem mood and music selector">
       <div className="mood-dock-head"><span>Choose Saleem's mood</span><span>{muted ? `${tracks[mood].name.toUpperCase()} · MUTED` : musicBlocked ? `${tracks[mood].name.toUpperCase()} · TAP TO PLAY` : tracks[mood].name.toUpperCase()}</span></div>
       <div className="mood-options">
         {Object.entries(tracks).map(([key, track], index) => <button key={key} className="mood-btn" type="button" aria-pressed={mood === key && !muted} onClick={() => chooseMood(key)}>{track.name}<small>{String(index + 1).padStart(2, '0')} · {['DEFAULT', 'CALM', 'LOVE', 'LOVE & LAUGHTER'][index]}</small></button>)}
@@ -125,6 +148,7 @@ function App() {
       </div>
     </aside>
     <audio ref={audioRef} preload="auto" loop />
+    {entryOpen && <div className="entry-gate" role="dialog" aria-modal="true" aria-label="Tap Saleem to enter the wedding website"><button className="entry-face-button" type="button" onClick={enterWebsite} aria-label="Tap Saleem to enter"><img src="/assets/saleem-entry.png" alt="Saleem in his signature dark high-collar outfit" /></button></div>}
     {photo && <div className="modal open" role="dialog" aria-modal="true" onClick={() => setPhoto(null)}><button className="close" aria-label="Close" onClick={() => setPhoto(null)}>×</button><img src={photo} alt="Expanded photo" /></div>}
   </>;
 }
