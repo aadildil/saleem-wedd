@@ -37,7 +37,7 @@ body[data-theme] .music-intro span,body[data-theme] .video-meta span{color:var(-
 body[data-theme] .video-card{background:color-mix(in srgb,var(--ink) 88%,black 12%);color:var(--paper)}
 body[data-theme] .footer{border-color:var(--line);color:var(--muted)}
 .mood-dock{position:fixed;z-index:20;right:18px;bottom:18px;width:min(350px,calc(100vw - 28px));padding:14px;background:#17130eee;color:#f5efe3;border:1px solid #c8a96a66;border-radius:16px;box-shadow:0 16px 50px #0006;backdrop-filter:blur(16px)}
-.mood-dock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font:700 10px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d7bd88}
+.mood-dock-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;font:700 10px 'DM Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d7bd88}.music-hint{width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid #c8a96a99;border-radius:9px;background:#c8a96a;color:#17130e;font:700 12px 'DM Sans','Noto Sans Malayalam',sans-serif;cursor:pointer}.music-hint[hidden]{display:none}
 .mood-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .mood-btn{border:1px solid #ffffff38;border-radius:9px;background:#ffffff0d;color:#fff;padding:10px 9px;text-align:left;font:600 12px 'Noto Sans Malayalam',sans-serif;cursor:pointer;transition:.2s}
 .mood-btn small{display:block;margin-top:3px;font:9px 'DM Sans',sans-serif;letter-spacing:.08em;opacity:.7}
@@ -184,6 +184,7 @@ body[data-theme="happy"]::after{background-image:url("data:image/svg+xml,%3Csvg 
 </main><footer class="wrap footer"><span>സലീം & ഫഹ്മിദ · 2026</span><span>സ്നേഹത്തോടെ, കൂട്ടുകാർ</span></footer>
 <aside class="mood-dock" aria-label="Saleem mood and music selector">
 <div class="mood-dock-head"><span>Choose Saleem's mood</span><span id="mood-status">SAD SALEEM · DEFAULT</span></div>
+<button id="music-hint" class="music-hint" type="button" hidden>♫ Tap anywhere to start the music</button>
 <div class="mood-options">
 <button class="mood-btn" type="button" data-mood="sad" aria-pressed="true">Sad Saleem<small>01 · DEFAULT</small></button>
 <button class="mood-btn" type="button" data-mood="patient" aria-pressed="false">Patient Saleem<small>02 · CALM</small></button>
@@ -197,7 +198,9 @@ body[data-theme="happy"]::after{background-image:url("data:image/svg+xml,%3Csvg 
 function showPhoto(el){document.getElementById('large').src=el.querySelector('img').src;document.getElementById('modal').classList.add('open')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('modal').classList.remove('open')});
 const moodTracks={sad:{name:'Sad Saleem',src:'assets/sad-saleem.mp3'},patient:{name:'Patient Saleem',src:'assets/patient-saleem.mp3'},romantic:{name:'Romantic Saleem',src:'assets/romantic-saleem.mp3'},happy:{name:'Lover Boy Saleem',src:'assets/happy-saleem.mp3'}};
-const moodAudio=document.getElementById('mood-audio');let currentMood='sad';let musicMuted=false;
+const moodAudio=document.getElementById('mood-audio');const musicHint=document.getElementById('music-hint');let currentMood='sad';let musicMuted=false;let musicStarted=false;
+function showMusicHint(){if(!musicStarted&&!musicMuted)musicHint.hidden=false;}
+function hideMusicHint(){musicHint.hidden=true;}
 function setMood(mood){
   if(mood==='mute'){musicMuted=true;moodAudio.pause();document.querySelectorAll('.mood-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood==='mute')));document.getElementById('mood-status').textContent=moodTracks[currentMood].name.toUpperCase()+' · MUTED';return;}
   currentMood=mood;musicMuted=false;document.body.dataset.theme=mood;
@@ -205,16 +208,17 @@ function setMood(mood){
   if(!moodAudio.src.endsWith(track.src)){moodAudio.src=track.src;moodAudio.load();}
   document.querySelectorAll('.mood-btn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mood===mood)));
   document.getElementById('mood-status').textContent=track.name.toUpperCase();
-  moodAudio.play().catch(()=>{document.getElementById('mood-status').textContent=track.name.toUpperCase()+' · TAP TO PLAY';});
+  moodAudio.play().then(()=>{musicStarted=true;hideMusicHint();}).catch(()=>{document.getElementById('mood-status').textContent=track.name.toUpperCase()+' · TAP TO PLAY';showMusicHint();});
 }
 document.querySelectorAll('.mood-btn').forEach(b=>b.addEventListener('click',()=>setMood(b.dataset.mood)));
 // Start with Sad Saleem; browsers may require a visitor gesture before audio can play.
-document.body.dataset.theme='sad';moodAudio.src=moodTracks.sad.src;moodAudio.play().catch(()=>{});
+document.body.dataset.theme='sad';moodAudio.src=moodTracks.sad.src;moodAudio.play().then(()=>{musicStarted=true;hideMusicHint();}).catch(()=>{showMusicHint();});
 // Keep media exclusive: starting any video pauses the background track and all other videos.
 document.querySelectorAll('video').forEach(video=>video.addEventListener('play',()=>{moodAudio.pause();document.querySelectorAll('video').forEach(other=>{if(other!==video)other.pause();});}));
 // Retry autoplay only after an intentional click or keyboard activation.
 // Do not bind to pointerdown/touchstart: those also fire when a visitor begins scrolling.
-let firstGestureHandled=false;function resumeMusicAfterIntent(e){if(firstGestureHandled||musicMuted)return;if(e.type==='click' && e.target.closest('button, a, video, input, select, textarea')) return;firstGestureHandled=true;moodAudio.play().catch(()=>{});document.removeEventListener('click',resumeMusicAfterIntent);document.removeEventListener('keydown',resumeMusicAfterIntent);}
+let firstGestureHandled=false;function resumeMusicAfterIntent(e){if(firstGestureHandled||musicMuted)return;if(e.type==='click' && e.target.closest('a, video, input, select, textarea'))return;firstGestureHandled=true;moodAudio.play().then(()=>{musicStarted=true;hideMusicHint();document.getElementById('mood-status').textContent=moodTracks[currentMood].name.toUpperCase();}).catch(()=>{firstGestureHandled=false;showMusicHint();});document.removeEventListener('click',resumeMusicAfterIntent);document.removeEventListener('keydown',resumeMusicAfterIntent);}
 document.addEventListener('click',resumeMusicAfterIntent);document.addEventListener('keydown',resumeMusicAfterIntent);
+musicHint.addEventListener('click',()=>{if(musicMuted)return;moodAudio.play().then(()=>{musicStarted=true;hideMusicHint();document.getElementById('mood-status').textContent=moodTracks[currentMood].name.toUpperCase();}).catch(()=>showMusicHint());});
 </script>
 </body></html>
